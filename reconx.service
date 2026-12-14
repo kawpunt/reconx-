@@ -1,0 +1,22 @@
+[Unit]
+Description=RECONX Attack Surface Topology Web UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kali
+WorkingDirectory=/opt/reconx
+Environment="PATH=/home/kali/go/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="RECONX_HOST=127.0.0.1"
+Environment="RECONX_PORT=8088"
+Environment="RECONX_OUTPUT=/opt/reconx/recon_out"
+# Uncomment to protect Web UI with Basic Auth when binding 0.0.0.0:
+# Environment="RECONX_USER=admin"
+# Environment="RECONX_PASS=change-me"
+ExecStart=/usr/bin/python3 /opt/reconx/reconx_web.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

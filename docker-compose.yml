@@ -1,0 +1,16 @@
+services:
+  reconx:
+    build: .
+    container_name: reconx-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      RECONX_HOST: "0.0.0.0"
+      RECONX_PORT: "8088"
+      RECONX_OUTPUT: "/data/recon_out"
+      # Set both to enable HTTP Basic Auth before exposing beyond localhost:
+      # RECONX_USER: "admin"
+      # RECONX_PASS: "change-me-strong-password"
+    volumes:
+      - ./recon_out:/data/recon_out
