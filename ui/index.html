@@ -281,6 +281,18 @@
     to   { stroke-dashoffset: 0; }
   }
 
+  body.scanning .edge-pulse {
+    animation-duration: 0.85s;
+    opacity: 0.96;
+    stroke-width: 2.8;
+  }
+
+  body.scanning .brand-dot {
+    background: var(--amber);
+    box-shadow: 0 0 14px var(--amber);
+    animation-duration: 0.9s;
+  }
+
   /* Liquid Glass Node Cards */
   .node {
     position: absolute;
@@ -494,25 +506,67 @@
   .insp-k { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
   .insp-v { color: var(--text); word-break: break-all; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; }
 
-  /* Status Pill */
+  /* Live Runtime Status Pill */
   #status-bar {
     position: absolute;
     top: 16px;
     left: 16px;
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
-    border-radius: 999px;
-    padding: 8px 15px;
+    border-radius: 18px;
+    padding: 10px 14px;
     font-size: 12px;
     font-weight: 600;
-    color: var(--cyan);
+    color: var(--text);
     z-index: 15;
     display: none;
-    max-width: 460px;
+    max-width: 540px;
     box-shadow: var(--shadow);
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     animation: drawerIn 0.28s var(--spring);
+  }
+
+  .stage-chain {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .stage-pill {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--glass-btn);
+    border: 1px solid var(--glass-border);
+    color: var(--muted);
+    transition: all 0.25s var(--spring);
+  }
+
+  .stage-pill.done {
+    color: var(--emerald);
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  .stage-pill.active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 12px rgba(14, 165, 233, 0.45);
+    animation: pulseDot 1.2s ease-in-out infinite;
+  }
+
+  .status-log {
+    font-size: 11.5px;
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>
 </head>
@@ -858,35 +912,67 @@ async function loadRuns() {
   }
 }
 
-async function loadGraph(runId) {
+async function loadGraph(runId, preserveViewport = false) {
   const url = runId === "__demo__" ? "/api/demo" : `/api/graph?run=${encodeURIComponent(runId)}`;
   const res = await fetch(url);
   rootData = await res.json();
-  collapsed.clear();
+  if (!preserveViewport) collapsed.clear();
   render();
-  fitToView();
+  if (!preserveViewport) fitToView();
 }
 
 document.getElementById("run-select").onchange = (e) => loadGraph(e.target.value);
+
+const PIPELINE_STAGES = ["passive", "bruteforce", "permute", "resolve", "http", "urls", "vuln", "exploit", "report"];
+let lastGraphVersion = -1;
+let liveFittedRunId = null;
+
+function renderStatusBanner(st) {
+  const curIdx = PIPELINE_STAGES.indexOf(st.stage);
+  const pills = PIPELINE_STAGES.map((s, idx) => {
+    let cls = "stage-pill";
+    if (st.stage === "done" || (curIdx > -1 && idx < curIdx)) cls += " done";
+    else if (s === st.stage) cls += " active";
+    return `<span class="${cls}">${s}</span>`;
+  }).join("");
+  const last = st.log && st.log.length ? st.log[st.log.length - 1] : `Stage: ${st.stage}`;
+  statusBar.innerHTML = `
+    <div class="stage-chain">${pills}</div>
+    <div class="status-log">${escapeHtml(st.domain || "")} · ${escapeHtml(last)}</div>
+  `;
+}
 
 async function pollScan() {
   const res = await fetch("/api/status");
   const st = await res.json();
   if (st.running) {
+    document.body.classList.add("scanning");
     statusBar.style.display = "block";
-    const last = st.log && st.log.length ? st.log[st.log.length - 1] : `Stage: ${st.stage}`;
-    statusBar.textContent = `Scanning ${st.domain} [${st.stage}] — ${last}`;
-    setTimeout(pollScan, 1500);
+    renderStatusBanner(st);
+
+    if (st.run_id && st.graph_version !== lastGraphVersion) {
+      lastGraphVersion = st.graph_version;
+      const firstFrame = liveFittedRunId !== st.run_id;
+      if (firstFrame) {
+        liveFittedRunId = st.run_id;
+        await loadRuns();
+        document.getElementById("run-select").value = st.run_id;
+      }
+      await loadGraph(st.run_id, !firstFrame);
+    }
+    setTimeout(pollScan, 1000);
   } else {
+    document.body.classList.remove("scanning");
     document.getElementById("scan-btn").disabled = false;
     if (st.stage === "done" && st.run_id) {
-      statusBar.textContent = `Completed ${st.domain} — loaded ${st.run_id}`;
+      renderStatusBanner(st);
       await loadRuns();
       document.getElementById("run-select").value = st.run_id;
-      await loadGraph(st.run_id);
-      setTimeout(() => { statusBar.style.display = "none"; }, 4000);
+      await loadGraph(st.run_id, liveFittedRunId === st.run_id);
+      setTimeout(() => { statusBar.style.display = "none"; }, 5000);
     } else if (st.stage === "error") {
-      statusBar.textContent = `Scan error: ${st.error}`;
+      statusBar.style.display = "block";
+      statusBar.innerHTML = `<div class="status-log" style="color:var(--red)">Scan error: ${escapeHtml(st.error || "unknown")}</div>`;
     }
   }
 }
@@ -895,9 +981,12 @@ document.getElementById("scan-btn").onclick = async () => {
   const domain = document.getElementById("domain-input").value.trim();
   if (!domain) return;
   const mode = document.getElementById("mode-select").value;
+  lastGraphVersion = -1;
+  liveFittedRunId = null;
   document.getElementById("scan-btn").disabled = true;
+  document.body.classList.add("scanning");
   statusBar.style.display = "block";
-  statusBar.textContent = `Starting ${mode} recon for ${domain}...`;
+  statusBar.innerHTML = `<div class="status-log">Starting ${escapeHtml(mode)} recon for ${escapeHtml(domain)}...</div>`;
   const res = await fetch("/api/scan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -905,7 +994,8 @@ document.getElementById("scan-btn").onclick = async () => {
   });
   if (!res.ok) {
     const err = await res.json();
-    statusBar.textContent = `Error: ${err.error || res.status}`;
+    statusBar.innerHTML = `<div class="status-log" style="color:var(--red)">Error: ${escapeHtml(err.error || res.status)}</div>`;
+    document.body.classList.remove("scanning");
     document.getElementById("scan-btn").disabled = false;
     return;
   }
@@ -915,6 +1005,9 @@ document.getElementById("scan-btn").onclick = async () => {
 (async function init() {
   await loadRuns();
   await loadGraph("__demo__");
+  const stRes = await fetch("/api/status");
+  const st = await stRes.json();
+  if (st.running) pollScan();
 })();
 </script>
 </body>

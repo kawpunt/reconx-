@@ -36,6 +36,7 @@ SCAN_STATE: Dict[str, Any] = {
     "stage": "idle",
     "log": [],
     "run_id": None,
+    "graph_version": 0,
     "error": None,
 }
 
@@ -496,6 +497,10 @@ def _run_scan_worker(
             SCAN_STATE["log"].append(f"[{dt.datetime.now().strftime('%H:%M:%S')}] {msg}")
             SCAN_STATE["log"] = SCAN_STATE["log"][-100:]
 
+    def _bump_graph() -> None:
+        with SCAN_LOCK:
+            SCAN_STATE["graph_version"] = int(SCAN_STATE.get("graph_version", 0)) + 1
+
     try:
         stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
         out_dir = out_base / f"{domain}_{stamp}"
@@ -507,8 +512,11 @@ def _run_scan_worker(
         with SCAN_LOCK:
             SCAN_STATE["run_id"] = out_dir.name
             SCAN_STATE["stage"] = "passive"
+        _bump_graph()
         _append(f"Passive, Web API & search-engine enumeration for {domain}...")
         subs = reconx.stage_passive(domain, tools, [], 90, use_amass, out_dir)
+        (out_dir / "subdomains_unique.txt").write_text("\n".join(sorted(subs)) + "\n", encoding="utf-8")
+        _bump_graph()
         _append(f"Passive complete: {len(subs)} hosts")
 
         if mode in ("standard", "deep"):
@@ -516,6 +524,8 @@ def _run_scan_worker(
                 SCAN_STATE["stage"] = "bruteforce"
             _append("Running DNS brute-force...")
             subs.update(reconx.stage_bruteforce(domain, tools, [], wordlist_path, resolvers_path, 30, 120, out_dir))
+            (out_dir / "subdomains_unique.txt").write_text("\n".join(sorted(subs)) + "\n", encoding="utf-8")
+            _bump_graph()
             _append(f"After brute-force: {len(subs)} candidates")
 
         if mode == "deep":
@@ -523,14 +533,15 @@ def _run_scan_worker(
                 SCAN_STATE["stage"] = "permute"
             _append("Generating subdomain permutations...")
             subs.update(reconx.stage_permute(domain, subs, tools, [], 90, out_dir))
-
-        (out_dir / "subdomains_unique.txt").write_text("\n".join(sorted(subs)) + "\n", encoding="utf-8")
+            (out_dir / "subdomains_unique.txt").write_text("\n".join(sorted(subs)) + "\n", encoding="utf-8")
+            _bump_graph()
 
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "resolve"
         _append("Resolving DNS & filtering wildcards...")
         resolved = reconx.stage_resolve(subs, tools, resolvers_path, 30, 90, out_dir, domain)
         resolved_hosts = sorted({str(item.get("host", "")) for item in resolved if item.get("host")})
+        _bump_graph()
         _append(f"DNS complete: {len(resolved_hosts)} verified hosts")
 
         http_recs: List[Dict[str, Any]] = []
@@ -542,12 +553,14 @@ def _run_scan_worker(
                 SCAN_STATE["stage"] = "http"
             _append("Probing HTTP services & classifying roles...")
             http_recs = reconx.stage_http(resolved_hosts or sorted(subs), tools, 25, rate_limit, 90, out_dir)
+            _bump_graph()
             _append(f"HTTP complete: {len(http_recs)} live endpoints")
 
             with SCAN_LOCK:
                 SCAN_STATE["stage"] = "urls"
             _append("Collecting archived URLs & API routes...")
             urls = reconx.stage_urls(domain, tools, http_recs, 90, out_dir)
+            _bump_graph()
             _append(f"Collected {len(urls)} archived URLs")
 
             with SCAN_LOCK:
@@ -558,14 +571,15 @@ def _run_scan_worker(
                 severity="medium,high,critical" if mode != "deep" else "low,medium,high,critical",
                 full=(mode == "deep"),
             )
+            _bump_graph()
             _append(f"Vulnerability discovery complete: {len(vulns)} findings")
 
-            exploits: List[Dict[str, Any]] = []
             if mode == "deep":
                 with SCAN_LOCK:
                     SCAN_STATE["stage"] = "exploit"
                 _append("Verifying injection with sqlmap + dalfox...")
                 exploits = reconx.stage_exploit(tools, urls, http_recs, 90, out_dir)
+                _bump_graph()
                 _append(f"Exploit verification complete: {len(exploits)} confirmed")
 
         with SCAN_LOCK:
@@ -574,6 +588,7 @@ def _run_scan_worker(
         _append("Scan finished and graph updated.")
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "done"
+            SCAN_STATE["graph_version"] = int(SCAN_STATE.get("graph_version", 0)) + 1
     except Exception as exc:
         with SCAN_LOCK:
             SCAN_STATE["error"] = str(exc)
@@ -714,6 +729,7 @@ def make_handler(
                         "stage": "starting",
                         "log": [],
                         "run_id": None,
+                        "graph_version": 0,
                         "error": None,
                     }
                 )
