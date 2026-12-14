@@ -226,11 +226,15 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
     http_list: List[Dict[str, Any]] = _read_json(run_dir / "live_http.json", [])
 
     ip_map: Dict[str, List[str]] = {}
+    cname_map: Dict[str, List[str]] = {}
     for item in resolved_list:
         h = str(item.get("host", "")).lower()
         ips = item.get("a") or item.get("aaaa") or []
+        cnames = item.get("cname") or []
         if h and isinstance(ips, list):
             ip_map[h] = [str(x) for x in ips]
+        if h and isinstance(cnames, list):
+            cname_map[h] = [str(x) for x in cnames]
 
     http_by_host: Dict[str, List[Dict[str, Any]]] = {}
     for rec in http_list:
@@ -245,6 +249,7 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
 
     for h in all_hosts[:150]:
         ips = ip_map.get(h, [])
+        cnames = cname_map.get(h, [])
         endpoints = http_by_host.get(h, [])
         server_nodes: List[Dict[str, Any]] = []
 
@@ -263,6 +268,25 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                     title = str(ep.get("title", "") or "No Title")[:42]
                     server_banner = str(ep.get("webserver", "") or "").strip()
                     techs = ep.get("tech") if isinstance(ep.get("tech"), list) else []
+                    role = str(ep.get("role") or "")
+                    if not role:
+                        role, _ = reconx.classify_endpoint(ep, [])
+                    signals = ep.get("role_signals") or []
+                    interesting_paths = ep.get("interesting_paths") or []
+                    cdn_name = str(ep.get("cdn_name") or ("CDN" if ep.get("cdn") else ""))
+
+                    route_nodes: List[Dict[str, Any]] = []
+                    for r_idx, p_str in enumerate(interesting_paths[:6]):
+                        route_nodes.append(
+                            {
+                                "id": f"ep-{h}-{port}-{idx}-{r_idx}",
+                                "type": "endpoint",
+                                "label": str(p_str)[:36],
+                                "sublabel": "Discovered Route",
+                                "meta": {"host": h, "path": p_str, "full_url": f"{scheme.lower()}://{h}{p_str}"},
+                                "children": [],
+                            }
+                        )
 
                     ver_nodes: List[Dict[str, Any]] = []
                     if server_banner or techs:
@@ -274,22 +298,29 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                                 "type": "version",
                                 "label": ver_label[:36],
                                 "sublabel": ver_sub[:42],
-                                "meta": {"server": server_banner, "tech": techs},
-                                "children": [],
+                                "meta": {"server": server_banner, "tech": techs, "cdn": cdn_name},
+                                "children": route_nodes,
                             }
                         )
+                    else:
+                        ver_nodes = route_nodes
 
                     svc_nodes.append(
                         {
                             "id": f"svc-{h}-{port}-{idx}",
                             "type": "service",
-                            "label": f"{scheme} ({status})",
+                            "label": f"{scheme} ({status}) · {role}",
                             "sublabel": title,
                             "meta": {
                                 "url": ep.get("url", ""),
                                 "status": status,
+                                "role": role,
+                                "signals": signals,
                                 "title": ep.get("title", ""),
+                                "location": ep.get("location", ""),
                                 "content_length": ep.get("content_length", ""),
+                                "cdn": cdn_name,
+                                "discovered_routes": interesting_paths,
                             },
                             "children": ver_nodes,
                         }
@@ -300,8 +331,8 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                         "id": f"srv-{h}-{port}",
                         "type": "server",
                         "label": f"Server :{port}",
-                        "sublabel": ips[0] if ips else "TCP",
-                        "meta": {"host": h, "ips": ips, "port": port},
+                        "sublabel": f"{ips[0] if ips else 'TCP'}" + (f" ({cdn_name})" if cdn_name else ""),
+                        "meta": {"host": h, "ips": ips, "cnames": cnames, "port": port, "cdn": cdn_name},
                         "children": svc_nodes,
                     }
                 )
@@ -311,8 +342,8 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                     "id": f"srv-{h}-dns",
                     "type": "server",
                     "label": ips[0],
-                    "sublabel": "DNS Resolved",
-                    "meta": {"host": h, "ips": ips},
+                    "sublabel": cnames[0] if cnames else "DNS Resolved",
+                    "meta": {"host": h, "ips": ips, "cnames": cnames},
                     "children": [],
                 }
             )
@@ -322,8 +353,8 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                 "id": f"sub-{h}",
                 "type": "subdomain",
                 "label": h,
-                "sublabel": ips[0] if ips else "unresolved",
-                "meta": {"host": h, "ips": ips, "endpoints": len(endpoints)},
+                "sublabel": (ips[0] if ips else "unresolved") + (f" -> {cnames[0]}" if cnames else ""),
+                "meta": {"host": h, "ips": ips, "cnames": cnames, "endpoints": len(endpoints)},
                 "children": server_nodes,
             }
         )
@@ -362,7 +393,13 @@ def list_runs(out_base: Path) -> List[Dict[str, str]]:
     return runs
 
 
-def _run_scan_worker(domain: str, out_base: Path, rate_limit: int, use_amass: bool) -> None:
+def _run_scan_worker(
+    domain: str,
+    out_base: Path,
+    rate_limit: int,
+    use_amass: bool,
+    mode: str = "standard",
+) -> None:
     def _append(msg: str) -> None:
         with SCAN_LOCK:
             SCAN_STATE["log"].append(f"[{dt.datetime.now().strftime('%H:%M:%S')}] {msg}")
@@ -373,30 +410,56 @@ def _run_scan_worker(domain: str, out_base: Path, rate_limit: int, use_amass: bo
         out_dir = out_base / f"{domain}_{stamp}"
         out_dir.mkdir(parents=True, exist_ok=True)
         tools = reconx.which_tools()
+        wordlist_path = reconx.find_wordlist(None)
+        resolvers_path = reconx.find_resolvers(None)
 
         with SCAN_LOCK:
             SCAN_STATE["run_id"] = out_dir.name
             SCAN_STATE["stage"] = "passive"
-        _append(f"Starting passive enumeration for {domain}...")
+        _append(f"Passive & Web APIs enumeration for {domain}...")
         subs = reconx.stage_passive(domain, tools, [], 90, use_amass, out_dir)
         _append(f"Passive complete: {len(subs)} hosts")
 
-        with SCAN_LOCK:
-            SCAN_STATE["stage"] = "resolve"
-        _append("Resolving DNS records...")
-        resolved = reconx.stage_resolve(subs, tools, 30, 90, out_dir)
-        resolved_hosts = sorted({str(item.get("host", "")) for item in resolved if item.get("host")})
-        _append(f"DNS complete: {len(resolved_hosts)} resolved")
+        if mode in ("standard", "deep"):
+            with SCAN_LOCK:
+                SCAN_STATE["stage"] = "bruteforce"
+            _append("Running DNS brute-force...")
+            subs.update(reconx.stage_bruteforce(domain, tools, [], wordlist_path, resolvers_path, 30, 120, out_dir))
+            _append(f"After brute-force: {len(subs)} candidates")
+
+        if mode == "deep":
+            with SCAN_LOCK:
+                SCAN_STATE["stage"] = "permute"
+            _append("Generating subdomain permutations...")
+            subs.update(reconx.stage_permute(domain, subs, tools, [], 90, out_dir))
+
+        (out_dir / "subdomains_unique.txt").write_text("\n".join(sorted(subs)) + "\n", encoding="utf-8")
 
         with SCAN_LOCK:
-            SCAN_STATE["stage"] = "http"
-        _append("Probing HTTP services...")
-        http_recs = reconx.stage_http(resolved_hosts or sorted(subs), tools, 25, rate_limit, 90, out_dir)
-        _append(f"HTTP complete: {len(http_recs)} live endpoints")
+            SCAN_STATE["stage"] = "resolve"
+        _append("Resolving DNS & filtering wildcards...")
+        resolved = reconx.stage_resolve(subs, tools, resolvers_path, 30, 90, out_dir)
+        resolved_hosts = sorted({str(item.get("host", "")) for item in resolved if item.get("host")})
+        _append(f"DNS complete: {len(resolved_hosts)} verified hosts")
+
+        http_recs: List[Dict[str, Any]] = []
+        urls: set[str] = set()
+        if mode != "passive":
+            with SCAN_LOCK:
+                SCAN_STATE["stage"] = "http"
+            _append("Probing HTTP services & classifying roles...")
+            http_recs = reconx.stage_http(resolved_hosts or sorted(subs), tools, 25, rate_limit, 90, out_dir)
+            _append(f"HTTP complete: {len(http_recs)} live endpoints")
+
+            with SCAN_LOCK:
+                SCAN_STATE["stage"] = "urls"
+            _append("Collecting archived URLs & API routes...")
+            urls = reconx.stage_urls(domain, tools, http_recs, 90, out_dir)
+            _append(f"Collected {len(urls)} archived URLs")
 
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "report"
-        reconx.stage_report(domain, subs, resolved, http_recs, set(), out_dir)
+        reconx.stage_report(domain, subs, resolved, http_recs, urls, out_dir)
         _append("Scan finished and graph updated.")
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "done"
@@ -525,6 +588,9 @@ def make_handler(
 
             rate_limit = max(1, min(200, int(payload.get("rate_limit", 40))))
             use_amass = bool(payload.get("amass", False))
+            mode = str(payload.get("mode", "standard")).lower()
+            if mode not in ("passive", "standard", "deep"):
+                mode = "standard"
 
             with SCAN_LOCK:
                 if SCAN_STATE["running"]:
@@ -543,7 +609,7 @@ def make_handler(
 
             t = threading.Thread(
                 target=_run_scan_worker,
-                args=(domain, out_base, rate_limit, use_amass),
+                args=(domain, out_base, rate_limit, use_amass, mode),
                 daemon=True,
             )
             t.start()

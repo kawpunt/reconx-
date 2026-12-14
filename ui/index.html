@@ -191,6 +191,7 @@
   .node.type-server   { border-top: 3px solid var(--emerald); }
   .node.type-service  { border-top: 3px solid var(--amber); }
   .node.type-version  { border-top: 3px solid var(--rose); }
+  .node.type-endpoint { border-top: 3px solid #2dd4bf; }
 
   .node-icon {
     width: 36px; height: 36px;
@@ -339,7 +340,12 @@
   </div>
 
   <div class="controls">
-    <input id="domain-input" type="text" placeholder="target.com" style="width: 170px;" />
+    <input id="domain-input" type="text" placeholder="target.com" style="width: 155px;" />
+    <select id="mode-select" title="Recon Depth Mode" style="width: 118px;">
+      <option value="standard">Standard</option>
+      <option value="deep">Deep (+Permute)</option>
+      <option value="passive">Passive Only</option>
+    </select>
     <button id="scan-btn" class="primary">Run Recon</button>
     <select id="run-select" title="Saved Recon Runs" style="width: 185px;">
       <option value="__demo__">Demo Topology</option>
@@ -370,8 +376,9 @@
     <span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Main Domain</span>
     <span class="legend-item"><span class="swatch" style="background:#a78bfa"></span>Subdomain</span>
     <span class="legend-item"><span class="swatch" style="background:#34d399"></span>Server / Port</span>
-    <span class="legend-item"><span class="swatch" style="background:#fbbf24"></span>Service</span>
+    <span class="legend-item"><span class="swatch" style="background:#fbbf24"></span>Service / Role</span>
     <span class="legend-item"><span class="swatch" style="background:#fb7185"></span>Version</span>
+    <span class="legend-item"><span class="swatch" style="background:#2dd4bf"></span>API / Route</span>
   </div>
 
   <div class="hud-bottom-right">
@@ -388,7 +395,8 @@ const ICONS = {
   subdomain: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
   server: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/><line x1="10" y1="6" x2="18" y2="6"/><line x1="10" y1="18" x2="18" y2="18"/></svg>`,
   service: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
-  version: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>`
+  version: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>`,
+  endpoint: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`
 };
 
 const NODE_W = 204;
@@ -677,13 +685,14 @@ async function pollScan() {
 document.getElementById("scan-btn").onclick = async () => {
   const domain = document.getElementById("domain-input").value.trim();
   if (!domain) return;
+  const mode = document.getElementById("mode-select").value;
   document.getElementById("scan-btn").disabled = true;
   statusBar.style.display = "block";
-  statusBar.textContent = `Starting recon for ${domain}...`;
+  statusBar.textContent = `Starting ${mode} recon for ${domain}...`;
   const res = await fetch("/api/scan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ domain, rate_limit: 40 })
+    body: JSON.stringify({ domain, rate_limit: 40, mode })
   });
   if (!res.ok) {
     const err = await res.json();
