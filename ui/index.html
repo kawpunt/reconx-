@@ -1,50 +1,146 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RECONX // Attack Surface Topology</title>
+<title>RECONX // Liquid Glass Topology</title>
 <style>
   :root {
-    --bg: #0a0e14;
-    --grid-minor: rgba(56, 189, 248, 0.045);
-    --grid-major: rgba(56, 189, 248, 0.10);
-    --panel: rgba(15, 21, 32, 0.92);
-    --border: #223047;
-    --border-hi: #38bdf8;
-    --text: #e2e8f0;
-    --muted: #8b9bb4;
-    --cyan: #38bdf8;
-    --emerald: #34d399;
-    --amber: #fbbf24;
-    --purple: #a78bfa;
-    --rose: #fb7185;
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --cyan: #0ea5e9;
+    --blue: #3b82f6;
+    --purple: #8b5cf6;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --teal: #14b8a6;
+    --red: #ef4444;
+  }
+
+  /* Dark Liquid Glass */
+  html[data-theme="dark"] {
+    --bg: #070b14;
+    --grid-dot: rgba(148, 163, 184, 0.14);
+    --glass-bg: rgba(18, 26, 43, 0.56);
+    --glass-card: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+    --glass-card-bg: rgba(16, 24, 40, 0.62);
+    --glass-input: rgba(10, 15, 28, 0.55);
+    --glass-btn: rgba(255, 255, 255, 0.08);
+    --glass-btn-hover: rgba(255, 255, 255, 0.16);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-specular: rgba(255, 255, 255, 0.28);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --edge: rgba(148, 163, 184, 0.36);
+    --edge-glow: #38bdf8;
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-specular);
+    --orb-1: rgba(56, 189, 248, 0.26);
+    --orb-2: rgba(167, 139, 250, 0.22);
+    --orb-3: rgba(52, 211, 153, 0.18);
+  }
+
+  /* Light Liquid Glass */
+  html[data-theme="light"] {
+    --bg: #eef4fb;
+    --grid-dot: rgba(15, 23, 42, 0.10);
+    --glass-bg: rgba(255, 255, 255, 0.58);
+    --glass-card: linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.42) 100%);
+    --glass-card-bg: rgba(255, 255, 255, 0.65);
+    --glass-input: rgba(255, 255, 255, 0.72);
+    --glass-btn: rgba(255, 255, 255, 0.62);
+    --glass-btn-hover: rgba(255, 255, 255, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --glass-specular: rgba(255, 255, 255, 0.95);
+    --text: #0f172a;
+    --muted: #475569;
+    --edge: rgba(100, 116, 139, 0.36);
+    --edge-glow: #0284c7;
+    --shadow: 0 16px 40px rgba(15, 23, 42, 0.10), inset 0 1.5px 0 var(--glass-specular);
+    --orb-1: rgba(56, 189, 248, 0.35);
+    --orb-2: rgba(168, 85, 247, 0.22);
+    --orb-3: rgba(16, 185, 129, 0.22);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
     background-color: var(--bg);
     color: var(--text);
     height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    transition: background-color 0.45s var(--spring), color 0.35s var(--spring);
   }
 
-  /* Top Control Bar */
+  /* Ambient Liquid Orbs */
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(85px);
+    opacity: 0.9;
+    will-change: transform;
+  }
+
+  .orb-1 {
+    width: 520px; height: 520px;
+    background: var(--orb-1);
+    top: -140px; left: -90px;
+    animation: orbFloatA 18s ease-in-out infinite alternate;
+  }
+  .orb-2 {
+    width: 480px; height: 480px;
+    background: var(--orb-2);
+    bottom: -150px; right: -80px;
+    animation: orbFloatB 22s ease-in-out infinite alternate;
+  }
+  .orb-3 {
+    width: 380px; height: 380px;
+    background: var(--orb-3);
+    top: 42%; left: 48%;
+    animation: orbFloatC 26s ease-in-out infinite alternate;
+  }
+
+  @keyframes orbFloatA {
+    0%   { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(110px, 70px) scale(1.14); }
+  }
+  @keyframes orbFloatB {
+    0%   { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-120px, -60px) scale(1.12); }
+  }
+  @keyframes orbFloatC {
+    0%   { transform: translate(-50%, -50%) scale(0.95); }
+    100% { transform: translate(-38%, -62%) scale(1.15); }
+  }
+
+  /* Top Liquid Glass Header */
   header {
-    height: 58px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
+    position: relative;
+    margin: 12px 14px 0;
+    height: 60px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 18px;
-    gap: 12px;
+    padding: 0 16px;
+    gap: 10px;
     z-index: 20;
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    transition: background 0.35s var(--spring), border-color 0.35s var(--spring);
   }
 
   .brand {
@@ -52,17 +148,22 @@
     align-items: center;
     gap: 10px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     font-size: 14px;
-    color: var(--cyan);
     white-space: nowrap;
   }
 
   .brand-dot {
-    width: 9px; height: 9px;
+    width: 10px; height: 10px;
     border-radius: 50%;
     background: var(--emerald);
-    box-shadow: 0 0 10px var(--emerald);
+    box-shadow: 0 0 12px var(--emerald);
+    animation: pulseDot 2.2s ease-in-out infinite;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(1.25); opacity: 0.72; }
   }
 
   .controls {
@@ -70,56 +171,75 @@
     align-items: center;
     gap: 8px;
     flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .controls::-webkit-scrollbar { display: none; }
 
   input[type="text"], select {
-    background: #0d131f;
-    border: 1px solid var(--border);
+    background: var(--glass-input);
+    border: 1px solid var(--glass-border);
     color: var(--text);
-    padding: 7px 11px;
-    border-radius: 6px;
+    padding: 8px 12px;
+    border-radius: 12px;
     font-size: 13px;
     outline: none;
-    transition: border-color 0.15s;
+    backdrop-filter: blur(12px);
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.25s;
   }
 
-  input[type="text"]:focus, select:focus { border-color: var(--cyan); }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+  }
 
   button {
-    background: #141d2e;
-    border: 1px solid var(--border);
+    background: var(--glass-btn);
+    border: 1px solid var(--glass-border);
     color: var(--text);
-    padding: 7px 12px;
-    border-radius: 6px;
+    padding: 8px 13px;
+    border-radius: 12px;
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s;
     white-space: nowrap;
+    box-shadow: inset 0 1px 0 var(--glass-specular);
+    transition: transform 0.22s var(--spring), background 0.2s, border-color 0.2s, box-shadow 0.2s;
   }
 
-  button:hover { border-color: var(--cyan); color: #fff; background: #1a273d; }
+  button:hover {
+    background: var(--glass-btn-hover);
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+  button:active { transform: scale(0.96); }
 
   button.primary {
-    background: linear-gradient(135deg, #0284c7, #0ea5e9);
-    border-color: #38bdf8;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(59, 130, 246, 0.92));
+    border-color: rgba(255, 255, 255, 0.35);
     color: #fff;
+    box-shadow: 0 8px 20px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
-  button.primary:hover { filter: brightness(1.1); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 7px 13px;
+  }
 
   /* Main Workspace */
   .workspace {
     position: relative;
     flex: 1;
     overflow: hidden;
-    background-image:
-      linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
-      linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
-    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
     cursor: grab;
+    z-index: 1;
   }
   .workspace:active { cursor: grabbing; }
 
@@ -138,71 +258,104 @@
 
   .edge-line {
     fill: none;
-    stroke: #334a6b;
+    stroke: var(--edge);
     stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.3s;
   }
 
   .edge-pulse {
     fill: none;
-    stroke: var(--cyan);
-    stroke-width: 2;
-    stroke-dasharray: 6 18;
-    animation: flow 2.4s linear infinite;
-    opacity: 0.65;
+    stroke: var(--edge-glow);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-dasharray: 8 20;
+    animation: flow 2.1s linear infinite;
+    opacity: 0.78;
+    filter: drop-shadow(0 0 4px var(--edge-glow));
   }
 
   @keyframes flow {
-    from { stroke-dashoffset: 48; }
-    to { stroke-dashoffset: 0; }
+    from { stroke-dashoffset: 56; }
+    to   { stroke-dashoffset: 0; }
   }
 
-  /* Node Cards */
+  /* Liquid Glass Node Cards */
   .node {
     position: absolute;
-    width: 204px;
-    min-height: 76px;
-    background: linear-gradient(180deg, #131c2b 0%, #0e1522 100%);
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 12px;
+    width: 208px;
+    min-height: 78px;
+    background: var(--glass-card), var(--glass-card-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 11px 13px;
     display: flex;
     align-items: center;
     gap: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
     cursor: pointer;
     user-select: none;
-    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    overflow: hidden;
+    animation: nodeIn 0.42s var(--spring) backwards;
+    transition: transform 0.25s var(--spring), border-color 0.22s, box-shadow 0.25s, opacity 0.22s;
+  }
+
+  .node::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 0.65s var(--spring);
+    pointer-events: none;
+  }
+
+  .node:hover::before { transform: translateX(120%); }
+
+  @keyframes nodeIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.94); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
   }
 
   .node:hover {
     border-color: var(--cyan);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(56, 189, 248, 0.18);
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 20px 44px rgba(14, 165, 233, 0.22), inset 0 1px 0 var(--glass-specular);
   }
 
   .node.selected {
-    border-color: #fff;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 10px 28px rgba(0, 0, 0, 0.6);
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2.5px rgba(14, 165, 233, 0.45), var(--shadow);
   }
 
-  .node.type-client   { border-top: 3px solid var(--cyan); }
-  .node.type-domain   { border-top: 3px solid #60a5fa; }
-  .node.type-subdomain{ border-top: 3px solid var(--purple); }
-  .node.type-server   { border-top: 3px solid var(--emerald); }
-  .node.type-service  { border-top: 3px solid var(--amber); }
-  .node.type-version  { border-top: 3px solid var(--rose); }
-  .node.type-endpoint { border-top: 3px solid #2dd4bf; }
-  .node.type-vuln     { border-top: 3px solid #ef4444; }
+  .node-accent {
+    position: absolute;
+    top: 0; left: 16px; right: 16px;
+    height: 3px;
+    border-radius: 0 0 6px 6px;
+  }
+  .node.type-client    .node-accent { background: var(--cyan); }
+  .node.type-domain    .node-accent { background: var(--blue); }
+  .node.type-subdomain .node-accent { background: var(--purple); }
+  .node.type-server    .node-accent { background: var(--emerald); }
+  .node.type-service   .node-accent { background: var(--amber); }
+  .node.type-version   .node-accent { background: var(--rose); }
+  .node.type-endpoint  .node-accent { background: var(--teal); }
+  .node.type-vuln      .node-accent { background: var(--red); }
 
   .node-icon {
-    width: 36px; height: 36px;
-    border-radius: 7px;
+    width: 38px; height: 38px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--glass-btn);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-specular);
   }
 
   .node-body { min-width: 0; flex: 1; }
@@ -219,7 +372,7 @@
   .node-title {
     font-size: 13px;
     font-weight: 700;
-    color: #f8fafc;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -234,43 +387,47 @@
     margin-top: 2px;
   }
 
-  /* Orgchart collapse/expand button */
   .toggle-btn {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: #1c2940;
-    border: 1px solid #354a6b;
-    color: #cbd5e1;
+    top: 7px;
+    right: 7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--glass-btn);
+    border: 1px solid var(--glass-border);
+    color: var(--text);
     font-size: 12px;
-    line-height: 16px;
+    line-height: 18px;
     text-align: center;
     font-weight: 700;
     cursor: pointer;
+    transition: transform 0.2s var(--spring), background 0.2s;
   }
-  .toggle-btn:hover { background: var(--cyan); color: #0a0e14; border-color: var(--cyan); }
+  .toggle-btn:hover { background: var(--cyan); color: #fff; border-color: var(--cyan); transform: scale(1.1); }
 
-  /* Floating Legend & Zoom Bar */
+  /* Floating Glass HUD */
   .hud-bottom-left {
     position: absolute;
     left: 16px;
     bottom: 16px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 12px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 9px 14px;
     display: flex;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 12px;
     font-size: 11.5px;
     color: var(--muted);
     z-index: 10;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
   }
 
-  .legend-item { display: flex; align-items: center; gap: 6px; }
-  .swatch { width: 9px; height: 9px; border-radius: 2px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  .swatch { width: 9px; height: 9px; border-radius: 999px; }
 
   .hud-bottom-right {
     position: absolute;
@@ -278,82 +435,115 @@
     bottom: 16px;
     display: flex;
     gap: 6px;
+    padding: 5px;
+    border-radius: 16px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
     z-index: 10;
   }
 
-  /* Inspector Drawer */
+  /* Inspector Glass Drawer */
   aside#inspector {
     position: absolute;
     top: 16px;
     right: 16px;
-    width: 310px;
-    max-height: calc(100% - 84px);
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px;
+    width: 325px;
+    max-height: calc(100% - 92px);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    padding: 16px;
     overflow-y: auto;
     z-index: 15;
     display: none;
-    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
   }
 
-  aside#inspector.open { display: block; }
+  aside#inspector.open {
+    display: block;
+    animation: drawerIn 0.32s var(--spring);
+  }
+
+  @keyframes drawerIn {
+    from { opacity: 0; transform: translateX(18px) scale(0.97); }
+    to   { opacity: 1; transform: translateX(0) scale(1); }
+  }
 
   .insp-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--glass-border);
   }
 
   .insp-kv {
     font-size: 12px;
-    margin-bottom: 8px;
+    margin-bottom: 9px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--glass-btn);
+    border: 1px solid rgba(255, 255, 255, 0.06);
   }
-  .insp-k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
-  .insp-v { color: #f1f5f9; word-break: break-all; margin-top: 2px; font-family: ui-monospace, Consolas, monospace; }
+  .insp-k { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .insp-v { color: var(--text); word-break: break-all; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; }
 
-  /* Live Status Toast */
+  /* Status Pill */
   #status-bar {
     position: absolute;
-    top: 14px;
+    top: 16px;
     left: 16px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 12px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 8px 15px;
     font-size: 12px;
+    font-weight: 600;
     color: var(--cyan);
     z-index: 15;
     display: none;
-    max-width: 420px;
+    max-width: 460px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    animation: drawerIn 0.28s var(--spring);
   }
 </style>
 </head>
 <body>
+<div class="ambient-bg" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
 <header>
   <div class="brand">
     <span class="brand-dot"></span>
-    RECONX // TOPOLOGY GRAPH
+    RECONX // LIQUID GLASS
   </div>
 
   <div class="controls">
-    <input id="domain-input" type="text" placeholder="target.com" style="width: 155px;" />
-    <select id="mode-select" title="Recon Depth Mode" style="width: 118px;">
+    <input id="domain-input" type="text" placeholder="target.com" style="width: 150px;" />
+    <select id="mode-select" title="Recon Depth Mode" style="width: 122px;">
       <option value="standard">Standard</option>
       <option value="deep">Deep (+Permute)</option>
       <option value="passive">Passive Only</option>
     </select>
     <button id="scan-btn" class="primary">Run Recon</button>
-    <select id="run-select" title="Saved Recon Runs" style="width: 185px;">
+    <select id="run-select" title="Saved Recon Runs" style="width: 175px;">
       <option value="__demo__">Demo Topology</option>
     </select>
-    <input id="search-input" type="text" placeholder="Filter node..." style="width: 140px;" />
+    <input id="search-input" type="text" placeholder="Filter node..." style="width: 132px;" />
     <button id="layout-btn" title="Toggle Tree Direction">Layout: Vertical</button>
     <button id="fit-btn">Fit View</button>
+    <button id="theme-btn" class="theme-btn" title="Toggle Light / Dark Glass">🌙 Dark</button>
   </div>
 </header>
 
@@ -367,20 +557,20 @@
   <aside id="inspector">
     <div class="insp-header">
       <strong id="insp-title" style="font-size: 13.5px;">Node Details</strong>
-      <button id="insp-close" style="padding: 2px 8px;">✕</button>
+      <button id="insp-close" style="padding: 3px 9px; border-radius: 999px;">✕</button>
     </div>
     <div id="insp-content"></div>
   </aside>
 
   <div class="hud-bottom-left">
-    <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Local PC</span>
-    <span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Main Domain</span>
-    <span class="legend-item"><span class="swatch" style="background:#a78bfa"></span>Subdomain</span>
-    <span class="legend-item"><span class="swatch" style="background:#34d399"></span>Server / Port</span>
-    <span class="legend-item"><span class="swatch" style="background:#fbbf24"></span>Service / Role</span>
-    <span class="legend-item"><span class="swatch" style="background:#fb7185"></span>Version</span>
-    <span class="legend-item"><span class="swatch" style="background:#2dd4bf"></span>API / Route</span>
-    <span class="legend-item"><span class="swatch" style="background:#ef4444"></span>Vuln / Finding</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--cyan)"></span>Local PC</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--blue)"></span>Main Domain</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--purple)"></span>Subdomain</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>Server / Port</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Service / Role</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>Version</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>API / Route</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>Vuln / Finding</span>
   </div>
 
   <div class="hud-bottom-right">
@@ -392,25 +582,25 @@
 
 <script>
 const ICONS = {
-  client: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><polyline points="7 8 10 11 7 14"/><line x1="12" y1="14" x2="16" y2="14"/></svg>`,
-  domain: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
-  subdomain: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
-  server: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/><line x1="10" y1="6" x2="18" y2="6"/><line x1="10" y1="18" x2="18" y2="18"/></svg>`,
-  service: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
-  version: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>`,
-  endpoint: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
-  vuln: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+  client: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><polyline points="7 8 10 11 7 14"/><line x1="12" y1="14" x2="16" y2="14"/></svg>`,
+  domain: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  subdomain: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+  server: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/><line x1="10" y1="6" x2="18" y2="6"/><line x1="10" y1="18" x2="18" y2="18"/></svg>`,
+  service: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  version: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>`,
+  endpoint: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  vuln: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
 };
 
-const NODE_W = 204;
-const NODE_H = 76;
-const GAP_X = 36;
+const NODE_W = 208;
+const NODE_H = 78;
+const GAP_X = 38;
 const GAP_Y = 58;
 
 let rootData = null;
 let collapsed = new Set();
 let selectedId = null;
-let layoutMode = "vertical"; // vertical (orgchart) | horizontal (chain)
+let layoutMode = "vertical";
 let filterText = "";
 
 let panX = 80, panY = 60, scale = 1;
@@ -422,6 +612,19 @@ const nodesEl = document.getElementById("nodes");
 const edgesEl = document.getElementById("edges");
 const inspector = document.getElementById("inspector");
 const statusBar = document.getElementById("status-bar");
+const themeBtn = document.getElementById("theme-btn");
+
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("reconx_theme", theme);
+  themeBtn.textContent = theme === "light" ? "☀️ Light" : "🌙 Dark";
+}
+
+setTheme(localStorage.getItem("reconx_theme") || "dark");
+themeBtn.onclick = () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  setTheme(cur === "dark" ? "light" : "dark");
+};
 
 function applyTransform() {
   viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
@@ -444,12 +647,12 @@ function computeLayout(root) {
       if (!kids.length) {
         const x = cursorX;
         cursorX += NODE_W + GAP_X;
-        positions.set(node.id, { x, y, node });
+        positions.set(node.id, { x, y, node, depth });
         return x;
       }
       const childXs = kids.map(c => dfs(c, depth + 1));
       const x = (childXs[0] + childXs[childXs.length - 1]) / 2;
-      positions.set(node.id, { x, y, node });
+      positions.set(node.id, { x, y, node, depth });
       for (const c of kids) edges.push([node.id, c.id]);
       return x;
     }
@@ -462,12 +665,12 @@ function computeLayout(root) {
       if (!kids.length) {
         const y = cursorY;
         cursorY += NODE_H + 26;
-        positions.set(node.id, { x, y, node });
+        positions.set(node.id, { x, y, node, depth });
         return y;
       }
       const childYs = kids.map(c => dfs(c, depth + 1));
       const y = (childYs[0] + childYs[childYs.length - 1]) / 2;
-      positions.set(node.id, { x, y, node });
+      positions.set(node.id, { x, y, node, depth });
       for (const c of kids) edges.push([node.id, c.id]);
       return y;
     }
@@ -482,7 +685,6 @@ function render() {
   nodesEl.innerHTML = "";
   edgesEl.innerHTML = "";
 
-  // Draw orthogonal orgchart / chain connectors
   for (const [fromId, toId] of edges) {
     const a = positions.get(fromId);
     const b = positions.get(toId);
@@ -510,26 +712,29 @@ function render() {
     edgesEl.appendChild(pulse);
   }
 
-  // Draw node cards
   const q = filterText.trim().toLowerCase();
-  for (const { x, y, node } of positions.values()) {
+  let idx = 0;
+  for (const { x, y, node, depth } of positions.values()) {
     const div = document.createElement("div");
     div.className = `node type-${node.type}` + (selectedId === node.id ? " selected" : "");
     div.style.left = x + "px";
     div.style.top = y + "px";
+    div.style.animationDelay = `${Math.min(depth * 45 + idx * 14, 320)}ms`;
+    idx++;
 
     if (q) {
       const hay = `${node.label} ${node.sublabel || ""} ${node.type}`.toLowerCase();
-      div.style.opacity = hay.includes(q) ? "1" : "0.25";
+      div.style.opacity = hay.includes(q) ? "1" : "0.24";
     }
 
     const hasKids = node.children && node.children.length > 0;
     const isCollapsed = collapsed.has(node.id);
 
     div.innerHTML = `
+      <span class="node-accent"></span>
       <div class="node-icon">${ICONS[node.type] || ICONS.server}</div>
       <div class="node-body">
-        <div class="node-tag">${node.type}</div>
+        <div class="node-tag">${escapeHtml(node.type)}</div>
         <div class="node-title" title="${escapeHtml(node.label)}">${escapeHtml(node.label)}</div>
         <div class="node-sub" title="${escapeHtml(node.sublabel || "")}">${escapeHtml(node.sublabel || "")}</div>
       </div>
@@ -567,6 +772,7 @@ function showInspector(node) {
   ];
   if (node.meta) {
     for (const [k, v] of Object.entries(node.meta)) {
+      if (v === "" || v === null || (Array.isArray(v) && !v.length)) continue;
       rows.push([k, typeof v === "object" ? JSON.stringify(v) : String(v)]);
     }
   }
@@ -576,6 +782,8 @@ function showInspector(node) {
       <div class="insp-v">${escapeHtml(v)}</div>
     </div>
   `).join("");
+  inspector.classList.remove("open");
+  void inspector.offsetWidth;
   inspector.classList.add("open");
 }
 
@@ -598,7 +806,6 @@ function fitToView() {
   applyTransform();
 }
 
-// Pan & Zoom handlers
 workspace.addEventListener("mousedown", (e) => {
   if (e.target.closest(".node") || e.target.closest("aside") || e.target.closest("button")) return;
   dragging = true;
@@ -625,7 +832,6 @@ workspace.addEventListener("wheel", (e) => {
   applyTransform();
 }, { passive: false });
 
-// Controls
 document.getElementById("insp-close").onclick = () => inspector.classList.remove("open");
 document.getElementById("fit-btn").onclick = fitToView;
 document.getElementById("zoom-in").onclick = () => { scale = Math.min(2.2, scale * 1.18); applyTransform(); };
