@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "[*] Installing Kali packages (golang, amass, findomain, massdns, gobuster, seclists)..."
+echo "[*] Installing Kali packages (golang, amass, findomain, massdns, gobuster, nikto, sqlmap, seclists)..."
 sudo apt-get update -y
-sudo apt-get install -y golang-go amass findomain massdns gobuster seclists || \
-  sudo apt-get install -y golang-go amass findomain massdns gobuster
+sudo apt-get install -y golang-go amass findomain massdns gobuster nikto sqlmap seclists || \
+  sudo apt-get install -y golang-go amass findomain massdns gobuster nikto sqlmap
 
 export GOPATH="${GOPATH:-$HOME/go}"
 export PATH="$GOPATH/bin:$PATH"
@@ -20,6 +20,8 @@ go install -v github.com/tomnomnom/assetfinder@latest
 go install -v github.com/lc/gau/v2/cmd/gau@latest
 go install -v github.com/tomnomnom/waybackurls@latest
 go install -v github.com/sensepost/gowitness@latest || true
+go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest || true
+go install -v github.com/hahwul/dalfox/v2@latest || true
 
 if ! grep -q 'go/bin' "$HOME/.zshrc" 2>/dev/null && [ -f "$HOME/.zshrc" ]; then
   echo 'export PATH="$HOME/go/bin:$PATH"' >> "$HOME/.zshrc"

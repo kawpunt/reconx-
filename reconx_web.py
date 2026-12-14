@@ -224,6 +224,26 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
 
     resolved_list: List[Dict[str, Any]] = _read_json(run_dir / "resolved.json", [])
     http_list: List[Dict[str, Any]] = _read_json(run_dir / "live_http.json", [])
+    vulns_list: List[Dict[str, Any]] = _read_json(run_dir / "vulns.json", [])
+    exploits_list: List[Dict[str, Any]] = _read_json(run_dir / "exploits.json", [])
+
+    vulns_by_host: Dict[str, List[Dict[str, Any]]] = {}
+    for v in vulns_list:
+        vh = str(v.get("host", "")).lower()
+        if vh:
+            vulns_by_host.setdefault(vh, []).append(v)
+    for ex in exploits_list:
+        eh = (urllib.parse.urlparse(str(ex.get("url", ""))).hostname or str(ex.get("host", ""))).lower()
+        if eh:
+            vulns_by_host.setdefault(eh, []).append(
+                {
+                    "tool": ex.get("tool", "exploit"),
+                    "severity": "critical",
+                    "name": f"[CONFIRMED] {ex.get('type', 'Injection')} ({ex.get('param', '')})",
+                    "url": ex.get("url", ""),
+                    "evidence": ex.get("evidence", ""),
+                }
+            )
 
     ip_map: Dict[str, List[str]] = {}
     cname_map: Dict[str, List[str]] = {}
@@ -273,37 +293,99 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                         role, _ = reconx.classify_endpoint(ep, [])
                     signals = ep.get("role_signals") or []
                     interesting_paths = ep.get("interesting_paths") or []
-                    cdn_name = str(ep.get("cdn_name") or ("CDN" if ep.get("cdn") else ""))
+                    fp = ep.get("fingerprint") or {}
+                    waf_list = fp.get("waf") or []
+                    gateway = str(fp.get("gateway") or "")
+                    login_panels = fp.get("login_panels") or []
+                    api_specs = fp.get("api_specs") or []
+                    js_endpoints = fp.get("js_endpoints") or []
+                    sec_hdrs = fp.get("security_headers") or {}
+                    cdn_name = str(ep.get("cdn_name") or (", ".join(waf_list) if waf_list else ("CDN" if ep.get("cdn") else "")))
 
                     route_nodes: List[Dict[str, Any]] = []
-                    for r_idx, p_str in enumerate(interesting_paths[:6]):
+                    seen_routes: set[str] = set()
+                    for lp in login_panels[:4]:
+                        p_str = urllib.parse.urlparse(str(lp)).path or "/"
+                        if p_str not in seen_routes:
+                            seen_routes.add(p_str)
+                            route_nodes.append(
+                                {
+                                    "id": f"ep-login-{h}-{port}-{idx}-{len(route_nodes)}",
+                                    "type": "endpoint",
+                                    "label": p_str[:36],
+                                    "sublabel": "Login / Auth Panel",
+                                    "meta": {"host": h, "category": "login", "full_url": str(lp)},
+                                    "children": [],
+                                }
+                            )
+                    for sp in api_specs[:4]:
+                        p_str = urllib.parse.urlparse(str(sp)).path or str(sp)
+                        if p_str not in seen_routes:
+                            seen_routes.add(p_str)
+                            route_nodes.append(
+                                {
+                                    "id": f"ep-api-{h}-{port}-{idx}-{len(route_nodes)}",
+                                    "type": "endpoint",
+                                    "label": p_str[:36],
+                                    "sublabel": "API Spec / Docs",
+                                    "meta": {"host": h, "category": "api_spec", "full_url": str(sp)},
+                                    "children": [],
+                                }
+                            )
+                    for r_idx, p_str in enumerate([*interesting_paths, *js_endpoints][:8]):
+                        p_clean = str(p_str)
+                        if p_clean in seen_routes:
+                            continue
+                        seen_routes.add(p_clean)
                         route_nodes.append(
                             {
                                 "id": f"ep-{h}-{port}-{idx}-{r_idx}",
                                 "type": "endpoint",
-                                "label": str(p_str)[:36],
-                                "sublabel": "Discovered Route",
-                                "meta": {"host": h, "path": p_str, "full_url": f"{scheme.lower()}://{h}{p_str}"},
+                                "label": p_clean[:36],
+                                "sublabel": "API / JS Route",
+                                "meta": {"host": h, "path": p_clean, "full_url": f"{scheme.lower()}://{h}{p_clean}"},
                                 "children": [],
                             }
                         )
 
+                    vuln_nodes: List[Dict[str, Any]] = []
+                    if idx == 0:
+                        for v_idx, vf in enumerate(vulns_by_host.get(h, [])[:8]):
+                            sev = str(vf.get("severity", "info")).upper()
+                            vuln_nodes.append(
+                                {
+                                    "id": f"vuln-{h}-{port}-{v_idx}",
+                                    "type": "vuln",
+                                    "label": f"[{sev}] {str(vf.get('name', 'Finding'))[:28]}",
+                                    "sublabel": f"{vf.get('tool', 'scanner')} · {str(vf.get('url', ''))[:32]}",
+                                    "meta": vf,
+                                    "children": [],
+                                }
+                            )
+
                     ver_nodes: List[Dict[str, Any]] = []
-                    if server_banner or techs:
-                        ver_label = server_banner or str(techs[0])
-                        ver_sub = ", ".join(str(t) for t in techs[:3]) if techs else "Server Banner"
+                    if server_banner or techs or fp.get("tech_hints"):
+                        all_techs = list(dict.fromkeys([*(techs or []), *(fp.get("tech_hints") or [])]))
+                        ver_label = server_banner or (str(all_techs[0]) if all_techs else "Fingerprint")
+                        ver_sub = ", ".join(str(t) for t in all_techs[:3]) if all_techs else "Server Banner"
                         ver_nodes.append(
                             {
                                 "id": f"ver-{h}-{port}-{idx}",
                                 "type": "version",
                                 "label": ver_label[:36],
                                 "sublabel": ver_sub[:42],
-                                "meta": {"server": server_banner, "tech": techs, "cdn": cdn_name},
-                                "children": route_nodes,
+                                "meta": {
+                                    "server": server_banner,
+                                    "tech": all_techs,
+                                    "cdn": cdn_name,
+                                    "gateway": gateway,
+                                    "waf": waf_list,
+                                },
+                                "children": route_nodes + vuln_nodes,
                             }
                         )
                     else:
-                        ver_nodes = route_nodes
+                        ver_nodes = route_nodes + vuln_nodes
 
                     svc_nodes.append(
                         {
@@ -320,7 +402,16 @@ def build_graph_from_run(run_dir: Path) -> Dict[str, Any]:
                                 "location": ep.get("location", ""),
                                 "content_length": ep.get("content_length", ""),
                                 "cdn": cdn_name,
-                                "discovered_routes": interesting_paths,
+                                "waf": waf_list,
+                                "gateway": gateway,
+                                "graphql": fp.get("graphql", False),
+                                "security_headers_score": sec_hdrs.get("score"),
+                                "missing_security_headers": sec_hdrs.get("missing", []),
+                                "login_panels": login_panels,
+                                "api_specs": api_specs,
+                                "forms": fp.get("forms", []),
+                                "tls": fp.get("tls", {}),
+                                "discovered_routes": list(seen_routes),
                             },
                             "children": ver_nodes,
                         }
@@ -416,7 +507,7 @@ def _run_scan_worker(
         with SCAN_LOCK:
             SCAN_STATE["run_id"] = out_dir.name
             SCAN_STATE["stage"] = "passive"
-        _append(f"Passive & Web APIs enumeration for {domain}...")
+        _append(f"Passive, Web API & search-engine enumeration for {domain}...")
         subs = reconx.stage_passive(domain, tools, [], 90, use_amass, out_dir)
         _append(f"Passive complete: {len(subs)} hosts")
 
@@ -438,12 +529,14 @@ def _run_scan_worker(
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "resolve"
         _append("Resolving DNS & filtering wildcards...")
-        resolved = reconx.stage_resolve(subs, tools, resolvers_path, 30, 90, out_dir)
+        resolved = reconx.stage_resolve(subs, tools, resolvers_path, 30, 90, out_dir, domain)
         resolved_hosts = sorted({str(item.get("host", "")) for item in resolved if item.get("host")})
         _append(f"DNS complete: {len(resolved_hosts)} verified hosts")
 
         http_recs: List[Dict[str, Any]] = []
         urls: set[str] = set()
+        vulns: List[Dict[str, Any]] = []
+        exploits: List[Dict[str, Any]] = []
         if mode != "passive":
             with SCAN_LOCK:
                 SCAN_STATE["stage"] = "http"
@@ -457,9 +550,27 @@ def _run_scan_worker(
             urls = reconx.stage_urls(domain, tools, http_recs, 90, out_dir)
             _append(f"Collected {len(urls)} archived URLs")
 
+            with SCAN_LOCK:
+                SCAN_STATE["stage"] = "vuln"
+            _append("Running nuclei + nikto vulnerability discovery...")
+            vulns = reconx.stage_vuln(
+                tools, http_recs, 25, rate_limit, 90, out_dir,
+                severity="medium,high,critical" if mode != "deep" else "low,medium,high,critical",
+                full=(mode == "deep"),
+            )
+            _append(f"Vulnerability discovery complete: {len(vulns)} findings")
+
+            exploits: List[Dict[str, Any]] = []
+            if mode == "deep":
+                with SCAN_LOCK:
+                    SCAN_STATE["stage"] = "exploit"
+                _append("Verifying injection with sqlmap + dalfox...")
+                exploits = reconx.stage_exploit(tools, urls, http_recs, 90, out_dir)
+                _append(f"Exploit verification complete: {len(exploits)} confirmed")
+
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "report"
-        reconx.stage_report(domain, subs, resolved, http_recs, urls, out_dir)
+        reconx.stage_report(domain, subs, resolved, http_recs, urls, out_dir, vulns, exploits)
         _append("Scan finished and graph updated.")
         with SCAN_LOCK:
             SCAN_STATE["stage"] = "done"
